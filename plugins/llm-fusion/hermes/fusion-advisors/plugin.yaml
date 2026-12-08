@@ -1,0 +1,10 @@
+name: fusion-advisors
+version: "1.7.1"
+description: "Fusion advisors (LLM Fusion): Hermes does the work while other models (Gemini through your own Antigravity CLI, GPT Astra through Codex, Claude through Claude Code) read its progress and send short notes at the start of each message and after every third step. Type /fusion-advisors alone: it asks who should advise, one multiple-choice question at a time. Does nothing until you switch advisors on."
+author: Gabriel Judah
+provides_hooks:
+  - pre_llm_call
+  - transform_tool_result
+provides_commands:
+  - fusion-advisors
+  - fusion-advisor

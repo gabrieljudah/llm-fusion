@@ -14,7 +14,7 @@ This is a **build-off**: the selected planning models each plan the goal **weari
 2. **Run the planning council** (execute mode, you judge). Locate the bundled runner, then run it:
    ```bash
    PLUGIN="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/*/llm-fusion/*/ 2>/dev/null | sort -V | tail -1)}"
-   PLUGIN="${PLUGIN:-$HOME/projects/llm-fusion/plugins/llm-fusion}"
+   PLUGIN="${PLUGIN:-$HOME/llm-fusion}"
    cd "$PLUGIN" && python3 -m council_runner --mode execute --judge handoff \
      --brief "<the build goal>" [--workspace <abs path to the repo/dir to build in>]
    ```

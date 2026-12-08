@@ -6,8 +6,8 @@
     {
       "name": "llm-fusion",
       "source": "./plugins/llm-fusion",
-      "version": "1.5.0",
-      "description": "LLM Fusion — Claude Fable 5.1, Codex GPT-6 Astra, and Grok 4.6 as one sealed Claude Code council. Models answer and plan independently, anonymized, then a judge fuses the best. Commands: /fusion-council and /fusion-build.",
+      "version": "1.7.1",
+      "description": "Fusion Advisors: choose two to four independent advisors for your main agent. Includes /fusion-advisors, /fusion-council and /fusion-build.",
       "author": { "name": "Gabriel Judah" },
       "keywords": ["llm", "fusion", "council", "multi-model", "claude", "codex", "grok", "xai"]
     }

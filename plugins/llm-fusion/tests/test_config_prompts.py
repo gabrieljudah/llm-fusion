@@ -1,7 +1,10 @@
 """Roster validation + prompt-template contract tests."""
 import sys
 import tempfile
-import tomllib
+try:
+    import tomllib
+except ImportError:  # Python 3.9/3.10: the pack has no required TOML dependency
+    tomllib = None
 import unittest
 from pathlib import Path
 
@@ -23,7 +26,7 @@ class TestRoster(unittest.TestCase):
         self.assertEqual(roster.judge["backend"], "handoff")
         self.assertEqual(
             {a.model for a in roster.execute_agents},
-            {"claude-fable-5-1", "gpt-6-astra", "grok-4.6"},
+            {"claude-opus-5-5", "gpt-6-astra", "grok-4.6"},
         )
 
     def _write(self, body: str) -> Path:
@@ -127,6 +130,11 @@ class TestPrompts(unittest.TestCase):
 
 class TestPackaging(unittest.TestCase):
     def test_pyproject_does_not_advertise_incomplete_console_script(self):
+        if tomllib is None:
+            import re
+            text = (ROOT / "pyproject.toml").read_text()
+            self.assertNotRegex(text, re.compile(r"^\s*\[project\.scripts\]|^\s*scripts\s*=", re.M))
+            return
         with (ROOT / "pyproject.toml").open("rb") as f:
             data = tomllib.load(f)
         self.assertNotIn("scripts", data.get("project", {}))

@@ -18,7 +18,7 @@ class TestAdapters(unittest.TestCase):
         spec = AgentSpec(
             name="antigravity-skeptic",
             cli="antigravity",
-            model="Gemini 3.1 Pro (High)",
+            model="gemini-4-neon-high",
             role="roles/skeptic.md",
         )
         adapter = get_adapter(spec)
@@ -32,7 +32,7 @@ class TestAdapters(unittest.TestCase):
         spec = AgentSpec(
             name="antigravity-skeptic",
             cli="antigravity",
-            model="Gemini 3.1 Pro (High)",
+            model="gemini-4-neon-high",
             role="roles/skeptic.md",
         )
 
@@ -45,21 +45,24 @@ class TestAdapters(unittest.TestCase):
         d = Path(tempfile.mkdtemp())
         args_file = d / "args.txt"
         agy = d / "agy"
-        agy.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > '{args_file}'\nprintf 'READY\\n'\n")
+        agy.write_text(
+            f"#!/bin/sh\nprintf '%s\\n' \"$@\" > '{args_file}'\n"
+            "printf '{\"status\":\"SUCCESS\",\"response\":\"READY\\\\n\"}'\n"
+        )
         agy.chmod(0o755)
         workdir = d / "work"
         workdir.mkdir()
         spec = AgentSpec(
             name="antigravity-skeptic",
             cli="antigravity",
-            model="Gemini 3.1 Pro (High)",
+            model="gemini-4-neon-high",
             role="roles/skeptic.md",
         )
         adapter = get_adapter(spec, login_path=str(d))
 
         result = asyncio.run(adapter.invoke(
             "Answer the brief.",
-            model="Gemini 3.1 Pro (High)",
+            model="gemini-4-neon-high",
             workdir=workdir,
             timeout=5,
             role_text="You are the skeptic.",
@@ -73,9 +76,10 @@ class TestAdapters(unittest.TestCase):
         self.assertIn("You are the skeptic.", args_text)
         self.assertIn("Answer the brief.", args_text)
         self.assertIn("--model", args)
-        self.assertIn("Gemini 3.1 Pro (High)", args)
+        self.assertIn("gemini-4-neon-high", args)
         self.assertIn("--sandbox", args)
-        self.assertNotIn("--output-format", args)
+        # agy 1.5.18 (28 Nov 2026): JSON output carries the answer in `response`
+        self.assertEqual(args[args.index("--output-format") + 1], "json")
         self.assertNotIn("--approval-mode", args)
         self.assertNotIn("-m", args)
 

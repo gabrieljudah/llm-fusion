@@ -1,0 +1,15 @@
+{
+  "name": "fusion-advisors",
+  "description": "LLM Fusion with Fusion advisors, installed from the llm-fusion folder on your own computer.",
+  "owner": {
+    "name": "Gabriel Judah"
+  },
+  "plugins": [
+    {
+      "name": "llm-fusion",
+      "source": "./",
+      "version": "1.7.1",
+      "description": "LLM Fusion: Fusion advisors (one worker, advisor models you pick), /fusion-council and /fusion-build."
+    }
+  ]
+}

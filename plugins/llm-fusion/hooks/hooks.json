@@ -1,0 +1,27 @@
+{
+  "description": "Fusion advisors (MoA style): bring advisor notes to the worker at the start of each user message and after every Nth worker step. Does nothing unless /fusion-advisors is switched on for the session.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/advisors-hook.sh\"",
+            "timeout": 330
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/advisors-hook.sh\"",
+            "timeout": 330
+          }
+        ]
+      }
+    ]
+  }
+}

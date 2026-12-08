@@ -31,7 +31,7 @@ class CodexAdapter(Adapter):
             "--ignore-user-config",   # R5: non-negotiable (memory-off)
             "--skip-git-repo-check",
             "-o", str(out_file),
-            "-c", f'model_reasoning_effort="{REASONING_EFFORT}"',
+            "-c", f'model_reasoning_effort="{self.spec.effort or REASONING_EFFORT}"',
         ]
         # non-regressable guard
         if "--ignore-user-config" not in argv:

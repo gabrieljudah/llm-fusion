@@ -15,8 +15,8 @@ from council_runner.model_catalog import BY_KEY, MODEL_CHOICES, select_models  #
 from council_runner.orchestrator import load_roster  # noqa: E402
 from council_runner.core import AgentSpec, Status  # noqa: E402
 
-ALL_KEYS = ["fable-5.1", "gpt-6-astra", "grok-4.6"]
-ALL_MODELS = ["claude-fable-5-1", "gpt-6-astra", "grok-4.6"]
+ALL_KEYS = ["opus-5.5", "gpt-6-astra", "grok-4.6"]
+ALL_MODELS = ["claude-opus-5-5", "gpt-6-astra", "grok-4.6"]
 
 
 class TestModelCatalog(unittest.TestCase):
@@ -25,7 +25,7 @@ class TestModelCatalog(unittest.TestCase):
 
     def test_catalog_preserves_requested_display_labels_and_callable_ids(self):
         expected = {
-            "fable-5.1": ("Fable 5.1", "claude", "claude-fable-5-1"),
+            "opus-5.5": ("Opus 5.5", "claude", "claude-opus-5-5"),
             "gpt-6-astra": ("GPT-6 Astra", "codex", "gpt-6-astra"),
             "grok-4.6": ("Grok 4.6", "grok", "grok-4.6"),
         }
@@ -39,7 +39,7 @@ class TestModelCatalog(unittest.TestCase):
         self.assertEqual(len({a.model for a in selected.execute_agents}), 3)
         self.assertEqual(len(selected.advise_agents), 7)
         self.assertEqual(selected.selected_models, ALL_KEYS)
-        self.assertEqual(selected.judge, {"backend": "handoff", "cli": "claude", "model": "claude-fable-5-1"})
+        self.assertEqual(selected.judge, {"backend": "handoff", "cli": "claude", "model": "claude-opus-5-5"})
         self.assertEqual(selected.executor, {"cli": "codex", "model": "gpt-6-astra"})
         self.assertEqual(selected.auditor, {"cli": "grok", "model": "grok-4.6"})
 
@@ -49,11 +49,11 @@ class TestModelCatalog(unittest.TestCase):
 
     def test_selection_rejects_fewer_than_three_models(self):
         with self.assertRaisesRegex(ValueError, "at least 3 models"):
-            select_models(self.roster, ["fable-5.1", "gpt-6-astra"])
+            select_models(self.roster, ["opus-5.5", "gpt-6-astra"])
 
     def test_unknown_model_key_fails_loudly(self):
         with self.assertRaisesRegex(ValueError, "unknown model choice.*opus-4.8"):
-            select_models(self.roster, ["fable-5.1", "gpt-6-astra", "opus-4.8"])
+            select_models(self.roster, ["opus-5.5", "gpt-6-astra", "opus-4.8"])
 
     def test_unsupported_custom_route_fails_loudly_instead_of_being_dropped(self):
         custom = AgentSpec("custom", "claude", "claude-sonnet-custom", "roles/architect.md")
@@ -104,7 +104,7 @@ class TestModelCatalog(unittest.TestCase):
 
     def test_cli_accepts_repeated_model_flags(self):
         args = build_parser().parse_args([
-            "--model", "fable-5.1",
+            "--model", "opus-5.5",
             "--model", "gpt-6-astra",
             "--model", "grok-4.6",
             "--list-models",

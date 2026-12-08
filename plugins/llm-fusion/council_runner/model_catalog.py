@@ -26,12 +26,14 @@ class ModelChoice:
 
 
 MODEL_CHOICES: tuple[ModelChoice, ...] = (
-    ModelChoice("fable-5.1", "Fable 5.1", "Claude", "claude", "claude-fable-5-1"),
+    ModelChoice("opus-5.5", "Opus 5.5", "Claude", "claude", "claude-opus-5-5"),
     ModelChoice("gpt-6-astra", "GPT-6 Astra", "Codex", "codex", "gpt-6-astra"),
     ModelChoice("grok-4.6", "Grok 4.6", "Grok", "grok", "grok-4.6"),
 )
 
+MODEL_ALIASES = {"fable-5": "opus-5.5", "fable-5.1": "opus-5.5"}
 BY_KEY = {choice.key: choice for choice in MODEL_CHOICES}
+BY_KEY.update({alias: BY_KEY[key] for alias, key in MODEL_ALIASES.items()})
 BY_ROUTE = {(choice.cli, choice.model): choice for choice in MODEL_CHOICES}
 DEFAULT_MODEL_KEYS = tuple(choice.key for choice in MODEL_CHOICES)
 
@@ -53,7 +55,7 @@ def select_models(roster: RosterConfig, keys: list[str] | tuple[str, ...] | None
     cannot accidentally turn Fusion into a same-vendor echo chamber.  With the
     v1.5 three-model catalog that means the full council runs every time.
     """
-    requested = list(keys or DEFAULT_MODEL_KEYS)
+    requested = [MODEL_ALIASES.get(key, key) for key in (keys or DEFAULT_MODEL_KEYS)]
     unsupported = sorted({
         f"{spec.cli}/{spec.model}"
         for spec in roster.advise_agents + roster.execute_agents

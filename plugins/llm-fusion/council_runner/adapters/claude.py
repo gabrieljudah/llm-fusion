@@ -37,6 +37,8 @@ class ClaudeAdapter(Adapter):
             "--tools", "",
             "--strict-mcp-config",
         ]
+        if self.spec.effort:
+            argv += ["--effort", self.spec.effort]
         if role_text:
             argv += ["--append-system-prompt", role_text]
 

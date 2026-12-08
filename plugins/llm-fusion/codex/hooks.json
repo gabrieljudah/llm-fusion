@@ -1,0 +1,31 @@
+{
+  "description": "Fusion advisors (LLM Fusion 1.7): advisor notes at the start of each message and after every third tool call. Type fusion-advisors to choose who advises. No notes are requested while switched off.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$HOME/llm-fusion/codex/codex-hook.sh\"",
+            "timeout": 330,
+            "statusMessage": "Fusion advisors",
+            "additionalContextLimit": 4000
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$HOME/llm-fusion/codex/codex-hook.sh\"",
+            "timeout": 330,
+            "statusMessage": "Fusion advisors",
+            "additionalContextLimit": 4000
+          }
+        ]
+      }
+    ]
+  }
+}

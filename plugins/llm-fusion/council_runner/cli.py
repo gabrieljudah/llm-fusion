@@ -54,8 +54,18 @@ def build_parser() -> argparse.ArgumentParser:
         prog="council_runner",
         description="Sealed multi-model LLM council runner (advise / execute).",
     )
-    p.add_argument("--mode", choices=["advise", "execute"],
-                   help="advise = decision memo; execute = plan -> spec -> build")
+    p.add_argument("--mode", choices=["advise", "execute", "consult"],
+                   help="advise = decision memo; execute = plan -> spec -> build; "
+                        "consult = advisors read a packet and each send a note (MoA style)")
+    p.add_argument("--council", default=None,
+                   help="consult mode: the council preset from councils.yaml (e.g. daily)")
+    p.add_argument("--packet-file", default=None,
+                   help="consult mode: file holding the packet the advisors read ('-' = stdin)")
+    p.add_argument("--councils", default=str(PKG_ROOT / "councils.yaml"),
+                   help="consult mode: path to councils.yaml (your own ~/.llm-council/my-councils.yaml "
+                        "is read as well)")
+    p.add_argument("--list-councils", action="store_true",
+                   help="show the consult councils (worker, advisors, rhythm), then exit")
     p.add_argument("--brief", help="the question (advise) or goal (execute)")
     p.add_argument("--judge", choices=["handoff", "auto"], default=None,
                    help="handoff = main session judges (default); auto = self-contained CLI judge")
@@ -63,12 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
                    help="execute mode: dir copied into the sandbox as the executor's writable root")
     p.add_argument("--agents", default=str(PKG_ROOT / "agents.yaml"),
                    help="path to agents.yaml")
-    p.add_argument("--runs-dir", default=str(data_dir() / "council-runs"),
+    p.add_argument("--runs-dir", default=None,
                    help="where run folders are created (persistent, outside the plugin dir)")
     p.add_argument(
         "--model", dest="models", action="append",
-        choices=[choice.key for choice in MODEL_CHOICES],
-        help="model to include; repeat to choose 3+ models. Default: all five. " + model_help(),
+        choices=list(BY_KEY),
+        help="model to include; repeat to choose 3+ models. Default: all current models. " + model_help(),
     )
     p.add_argument("--list-models", action="store_true",
                    help="show selectable model labels and provider CLI IDs, then exit")
@@ -144,8 +154,22 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     agents_yaml = Path(args.agents).expanduser().resolve()
     project_root = agents_yaml.parent
-    runs_dir = Path(args.runs_dir).expanduser().resolve()
+    consult = args.mode == "consult" or args.list_councils or (args.doctor and args.council)
+    if args.runs_dir:
+        runs_dir = Path(args.runs_dir).expanduser().resolve()
+    elif consult:
+        from .advisors import runs_dir as advisors_runs_dir
+        runs_dir = advisors_runs_dir()      # fixed home: hook and CLI must agree
+    else:
+        runs_dir = (data_dir() / "council-runs").expanduser().resolve()
     login_path = get_login_path()
+
+    if consult:
+        try:
+            return _consult_main(args, project_root, login_path, runs_dir)
+        except CouncilError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
 
     if args.list_models:
         print("Selectable LLM Fusion models:\n")
@@ -198,6 +222,55 @@ def main(argv: list[str] | None = None) -> int:
 
     _print_outcome(paths, backend, args.mode)
     return 0
+
+
+def _consult_main(args, project_root: Path, login_path: str, runs_dir: Path) -> int:
+    """--mode consult / --list-councils / --doctor --council <name>."""
+    from . import consult as c
+    councils, defaults = c.load_all_councils(Path(args.councils).expanduser().resolve())
+    if args.list_councils:
+        print("Fusion advisors — councils (worker + advisors, same brief for every advisor):\n")
+        for council in councils.values():
+            flag = "" if council.enabled else f"   [not switched on yet: {council.later}]"
+            print(f"  {council.describe()}{flag}")
+        return 0
+    if not args.council:
+        print("error: --council <name> is required for consult mode "
+              "(see --list-councils)", file=sys.stderr)
+        return 2
+    council = c.get_council(councils, args.council)
+    if args.doctor:
+        print(f"council doctor — advisor routes of '{council.name}'\n  {council.describe()}")
+        hook_ok = True
+        if council.host == "antigravity":
+            from .advisors import agy_plugin_check
+            hook_ok, lines = agy_plugin_check(login_path)
+            print("\n".join(lines))
+        if not args.ping:
+            for spec in c.advisor_specs(council):
+                adapter = get_adapter(spec, login_path)
+                mark = "✓" if adapter.installed() else "✗"
+                print(f"  {mark} {spec.cli}/{spec.model} installed={adapter.installed()}"
+                      "  (add --ping for one real call per route)")
+            return 0 if hook_ok else 1
+        ok = c.print_ping(asyncio.run(c.ping_routes(council, login_path, runs_dir))) and hook_ok
+        print(f"\n  overall: {'READY' if ok else 'NOT READY — fix the ✗ rows above'}")
+        return 0 if ok else 1
+    if not args.packet_file:
+        print("error: --packet-file <path> is required for consult mode", file=sys.stderr)
+        return 2
+    packet = (sys.stdin.read() if args.packet_file == "-"
+              else Path(args.packet_file).expanduser().read_text(encoding="utf-8"))
+    outcome = asyncio.run(c.run_consult(
+        council, packet, prompt_template=c.load_advisor_prompt(project_root),
+        runs_base=runs_dir, login_path=login_path,
+        timeout=int(defaults.get("advisor_timeout_sec", 240)),
+        retries=int(defaults.get("retries", 1)), label="manual"))
+    for line in c.failure_lines(outcome):          # loud, on stderr, names the model
+        print(line, file=sys.stderr)
+    print(c.format_notes(outcome))                 # stdout: lettered notes, no model names
+    print(f"\nrun: {outcome.paths.root}", file=sys.stderr)
+    return 0 if outcome.notes else 1
 
 
 def _print_outcome(paths, backend: str, mode: str) -> None:

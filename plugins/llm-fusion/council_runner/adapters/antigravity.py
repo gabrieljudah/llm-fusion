@@ -1,5 +1,8 @@
-"""antigravity adapter using the `agy` executable. Round-1 / judge / auditor
-are read-only through sandboxed print mode. Role text is prepended because agy's
+"""antigravity adapter using the `agy` executable (Google's Antigravity CLI;
+this is the route to Gemini on a Google plan). Round-1 / judge / auditor /
+consult seats are read-only through sandboxed print mode. Call shape checked on
+agy 1.5.18 (28 Nov 2026): `agy --print <prompt> --model <id> --sandbox
+--output-format json` returns one JSON object with `status` and `response`. Role text is prepended because agy's
 print mode has no separate system-prompt flag. Stateless per process. Executor
 (acting) deferred to v2 — antigravity has no proven OS-level fs sandbox flag in
 this runner, so the autonomous executor is codex-only."""
@@ -41,6 +44,7 @@ class AntigravityAdapter(Adapter):
             "--print", full_prompt,
             "--model", model,
             "--sandbox",
+            "--output-format", "json",
         ]
 
         rc, out, err, dur, timed = await self._run(argv, cwd=workdir, timeout=timeout)

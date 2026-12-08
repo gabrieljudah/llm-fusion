@@ -7,6 +7,45 @@ One prompt → **Claude Fable 5.1 + Codex GPT-6 Astra + Grok 4.6 answer independ
 
 The core value is the **seal**: in Round 1 no model sees another's answer and no prior run carries forward, so you get genuine independent multi-model judgment instead of one model's bias. Runs entirely on your local authenticated CLIs — no API keys, no OpenRouter.
 
+## New in 1.7.1: one command that asks
+
+In Claude Code, Hermes, Codex or Antigravity, type `/fusion-advisors` alone as the whole message (`/fusion-advisor` works too; in Codex type `fusion-advisors`, no slash). It asks one numbered question at a time, and the member answers with one number:
+
+```text
+Advisor 1: which model?
+1  Gemini 4 Neon
+2  Gemini 4 Carbon
+3  GPT-6.2 Astra
+4  Claude Opus 5.5
+5  Claude Fable 5.2
+Reply with one number.
+Anything else you type goes to your main agent as usual.
+```
+
+- **Which model:** the models found on this machine, read from each app now. A model whose app is missing is listed as not available, with the reason.
+- **How hard should it think:** only the levels that one model offers, read per model (Gemini tiers in the `agy models` ids, Codex `supported_reasoning_levels` from `codex debug models`, Claude `supportedEffortLevels` from Claude Code's own model list), under the app's own names. No default. A model whose levels cannot be read is listed as not available.
+- **Advisor 2** the same way (a model already advising is left out), then `1 Switch on · 2 Add advisor 3` (or `2 Cancel` when nothing more can be added). Two to four advisors; it never switches on with one. The first time in each app, the switch-on question also carries a `Privacy:` line saying what the advisor apps will read.
+- **Switch on** makes one real call per advisor, then prints two lines: who advises at which effort, and when notes arrive (start of each message from the next one, and after every third step). A failed advisor means nothing switches on.
+- Used before in that app: `1 Same as last time` comes first. While on: `1 Switch off · 2 Ask now · 3 Change advisors`.
+- In Claude Code and Hermes, a question with two to four choices is asked with the app's own picker (Claude Code's AskUserQuestion; Hermes' `ctx.ask_choice`). Longer lists, and Codex and Antigravity, use the numbered text.
+- A reply that is not an answer goes to the main agent untouched, and the questions are dropped.
+- Plain words still work: `/fusion-advisors Astra xhigh and Neon high`. So do the old lines (`on <name>`, `off`, `status`, `ask-now`).
+
+The questions live in `council_runner/menu.py`. From a shell: `python3 -m council_runner.advisors menu --host <app> --session-id <id> [--answer <reply>] [--json]`.
+
+## New in 1.7: Claude Code, Hermes or Codex as the main agent
+
+```bash
+python3 -m council_runner.advisors models                     # what Neon, Carbon, Astra, Fable and Opus are on this computer
+python3 -m council_runner.advisors pick "Fable works, Astra xhigh and Neon high advise" --host claude
+```
+
+`pick` reads each model id from its own app (the newest here today) and writes the set to `~/.llm-council/my-councils.yaml`. Then type `/fusion-advisors` in that app and pick 1 (Same as last time). Codex hooks: `codex/`. Hermes plugin and skill: `hermes/`.
+
+## New in 1.6: Fusion advisors
+
+A second way to use the same runner, Mixture of Agents style: one model does the work, and other models read its progress and send it short notes. In Antigravity a Gemini model is the worker, and GPT-6.2 Astra (Codex) and Claude advise: councils `neon-max`, `carbon-max` and `neon-lead`. Setup and use: `antigravity/README.md`. The councils: `councils.yaml`.
+
 ## Install
 
 ```bash

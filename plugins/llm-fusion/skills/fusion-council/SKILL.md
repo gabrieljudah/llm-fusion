@@ -14,7 +14,7 @@ You orchestrate a **sealed council** of real, different models, then you are the
 2. **Run the council** (advise mode, you judge). Locate the bundled runner, then run it:
    ```bash
    PLUGIN="${CLAUDE_PLUGIN_ROOT:-$(ls -d "$HOME"/.claude/plugins/cache/*/llm-fusion/*/ 2>/dev/null | sort -V | tail -1)}"
-   PLUGIN="${PLUGIN:-$HOME/projects/llm-fusion/plugins/llm-fusion}"
+   PLUGIN="${PLUGIN:-$HOME/llm-fusion}"
    cd "$PLUGIN" && python3 -m council_runner --mode advise --judge handoff \
      --brief "<the user's question, verbatim or lightly cleaned>"
    ```

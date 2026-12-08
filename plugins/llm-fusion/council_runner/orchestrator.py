@@ -90,7 +90,7 @@ def load_roster(agents_yaml: Path) -> RosterConfig:
 
     roster = RosterConfig(
         defaults=data.get("defaults") or {},
-        judge=data.get("judge") or {"backend": "handoff", "cli": "claude", "model": "claude-fable-5-1"},
+        judge=data.get("judge") or {"backend": "handoff", "cli": "claude", "model": "claude-opus-5-5"},
         executor=data.get("executor") or {"cli": "codex", "model": "gpt-6-astra"},
         auditor=data.get("auditor") or {"cli": "grok", "model": "grok-4.6"},
         advise_agents=advise,
@@ -248,8 +248,9 @@ def check_quorum(results: list[AgentResult], quorum: int) -> tuple[list[AgentRes
 # --------------------------------------------------------------------------- #
 # Anonymize + write
 # --------------------------------------------------------------------------- #
-def anonymize_and_write(ok: list[AgentResult], paths: RunPaths, seed: int) -> dict[str, str]:
-    answers, mapping = anonymize(ok, seed)
+def anonymize_and_write(ok: list[AgentResult], paths: RunPaths, seed: int,
+                        scrub=None) -> dict[str, str]:
+    answers, mapping = anonymize(ok, seed, scrub)
     for letter, text in answers.items():
         (paths.answers / f"{letter}.md").write_text(text, encoding="utf-8")
     paths.mapping_file.write_text(json.dumps(mapping, indent=2), encoding="utf-8")

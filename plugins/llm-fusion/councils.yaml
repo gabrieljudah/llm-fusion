@@ -1,0 +1,106 @@
+# LLM Fusion — councils for "Fusion advisors" (consult mode).
+#
+# A council is only this: WHICH MODEL IS THE WORKER, and WHICH MODELS ADVISE.
+# Every advisor gets the same brief (prompts/advisor_consult.md). No roles, no
+# lenses. (Gabriel's rulings, 28 Nov 2026.)
+#
+# Subset YAML only, same as agents.yaml: maps of plain values + lists of
+# inline { } mappings. Three top-level names are reserved (defaults, fanout,
+# later). EVERY OTHER top-level name is a council.
+#
+# A seat line:  - { seat: worker|advisor, cli: claude|codex|antigravity|hermes, model: <id> }
+#   optional on an advisor line:  effort: low|medium|high|xhigh   (codex, claude)
+# Exactly one worker per council. No Grok in this mode.
+# The worker's cli says WHERE the session runs: `claude` = a Claude Code session,
+# `antigravity` = an Antigravity (agy) session, `codex` = a Codex session (1.7),
+# `hermes` = a Hermes session (1.7; model `any` = whatever Hermes is set to).
+# A council only switches on inside its own app. Advisors are claude, codex or
+# antigravity. (Antigravity as the worker: Gabriel's yes, 28 Nov 2026.)
+#
+# YOUR OWN COUNCILS do not go in this file. Say who works and who advises
+# ("Fable works, Astra and Neon advise") and `python3 -m council_runner.advisors
+# pick "<words>" --host <app>` writes them to ~/.llm-council/my-councils.yaml,
+# with model ids READ from your own CLIs. An update never touches that file.
+#
+# Model ids checked by command, 28 Nov 2026, and again 7 Dec 2026:
+#   codex 0.171 / 0.174      -> gpt-6.2-astra
+#   agy 1.5.18 / 1.5.25      -> gemini-4-carbon-high, gemini-4-neon-high
+#   claude 2.1.330 / 2.1.337 -> claude-opus-5-5, claude-fable-5-2
+# Keeper: `/fusion-advisors on <council>` pings every advisor route for real
+# before it switches on, so a dead id or a signed-out CLI fails at that moment.
+#
+# Gemini as an ADVISOR (frontier, frontier-neon, daily): the runner calls the
+# member's own, unmodified `agy` in headless mode. Google's Antigravity terms,
+# section 6 (https://antigravity.google/terms/), permit "calling it as a tool or
+# subagent from another harness" and "using the Antigravity CLI in headless
+# mode". Still not allowed there: using Antigravity sign-in tokens outside the
+# official runtime, changing or bypassing the runtime, using it as a raw model
+# proxy, or sharing one person's access. This runner does none of those.
+#
+# From Antigravity, use neon-max or carbon-max (both advisors on xhigh, for hard,
+# high-value planning) or neon-lead (lighter: Opus advises).
+
+defaults:
+  # When advisors are asked:
+  #   user_turn   = once, at the start of each user message
+  #   every_n:N   = at the start of each user message, then every N worker steps
+  #   manual      = only on `/fusion-advisors ask-now`
+  fanout: "every_n:3"
+  advisor_timeout_sec: 240
+  retries: 1
+
+# A council's own rhythm, if it should differ from defaults.fanout.
+# (None do today. Example:  self: "user_turn")
+fanout:
+  frontier: "every_n:3"
+
+# Councils written down but NOT switched on yet, with the reason.
+later:
+  astra-lead: "Codex as the worker is new in 1.7, so this preset stays parked. Make your own instead: say 'Astra works, Fable and Neon advise'"
+
+frontier:
+  - { seat: worker,  cli: claude,      model: claude-fable-5-2 }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra }
+  - { seat: advisor, cli: antigravity, model: gemini-4-carbon-high }
+
+frontier-neon:
+  - { seat: worker,  cli: claude,      model: claude-fable-5-2 }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra }
+  - { seat: advisor, cli: antigravity, model: gemini-4-neon-high }
+
+daily:
+  - { seat: worker,  cli: claude,      model: claude-opus-5-5 }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra }
+  - { seat: advisor, cli: antigravity, model: gemini-4-neon-high }
+
+# The control test: the same model advising itself.
+self:
+  - { seat: worker,  cli: claude,      model: claude-fable-5-2 }
+  - { seat: advisor, cli: claude,      model: claude-fable-5-2 }
+  - { seat: advisor, cli: claude,      model: claude-fable-5-2 }
+
+# Gemini 4 Neon does the writing, inside Antigravity. Astra and Opus advise.
+# (Opus, not Fable: Fable was capped on the Claude CLI sign-in on 28 Nov 2026.)
+neon-lead:
+  - { seat: worker,  cli: antigravity, model: gemini-4-neon-high }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra }
+  - { seat: advisor, cli: claude,      model: claude-opus-5-5 }
+
+# The "max" twins: a Gemini does the writing inside Antigravity, and both advisors
+# think at their hardest setting (Astra xhigh, Fable xhigh). The first word is the
+# worker Gabriel picked in Antigravity. (Gabriel, 29 Nov 2026: "Yes, do it". `neon-max`
+# was `neon-lead-fable` with Fable on high until then.)
+neon-max:
+  - { seat: worker,  cli: antigravity, model: gemini-4-neon-high }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra,    effort: xhigh }
+  - { seat: advisor, cli: claude,      model: claude-fable-5-2, effort: xhigh }
+
+carbon-max:
+  - { seat: worker,  cli: antigravity, model: gemini-4-carbon-high }
+  - { seat: advisor, cli: codex,       model: gpt-6.2-astra,    effort: xhigh }
+  - { seat: advisor, cli: claude,      model: claude-fable-5-2, effort: xhigh }
+
+astra-lead:
+  - { seat: worker,  cli: codex,       model: gpt-6.2-astra }
+  - { seat: advisor, cli: claude,      model: claude-fable-5-2 }
+  - { seat: advisor, cli: antigravity, model: gemini-4-neon-high }

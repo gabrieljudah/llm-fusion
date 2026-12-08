@@ -72,6 +72,7 @@ class AgentSpec:
     model: str
     role: str            # path (relative to project root) to the role .md
     path: str | None = None   # explicit binary path override (PATH resolution)
+    effort: str | None = None  # consult seats only: reasoning effort (codex, claude)
 
 
 @dataclass
@@ -349,10 +350,32 @@ def strip_self_refs(text: str) -> tuple[str, list[str]]:
     return out, hits
 
 
-def anonymize(ok_results: list[AgentResult], seed: int) -> tuple[dict[str, str], dict[str, dict]]:
+# Narrow scrub for consult (advisor) notes. Advice about a real job has to be
+# able to say "Claude Code hook" or "the Codex step", so bare model names stay.
+# Only a note that names ITSELF is redacted.
+_SELF_ID_PATTERNS = [
+    r"\bI(?:'m| am) (an? )?(Claude|GPT|ChatGPT|Gemini|Codex|Antigravity|Grok)[\w\-]*",
+    r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))As (an? )?(Claude|GPT|ChatGPT|OpenAI|Gemini|Google|Anthropic|Codex|Antigravity|Grok|xAI)\b[^,.\n]{0,40},",
+]
+
+
+def strip_self_identification(text: str) -> tuple[str, list[str]]:
+    hits: list[str] = []
+    out = text
+    for pat in _SELF_ID_PATTERNS:
+        for m in re.finditer(pat, out, flags=re.IGNORECASE):
+            hits.append(m.group(0))
+        out = re.sub(pat, "[redacted]", out, flags=re.IGNORECASE)
+    return out, hits
+
+
+def anonymize(ok_results: list[AgentResult], seed: int,
+              scrub=None) -> tuple[dict[str, str], dict[str, dict]]:
     """Shuffle ok answers to letters; return (answers_by_letter, mapping_by_letter).
     Self-references are stripped from the *answers* (judge-facing) but the mapping
-    keeps the true identity for the final report."""
+    keeps the true identity for the final report. `scrub` swaps the stripping
+    rule (default: strip_self_refs, the sealed-council rule)."""
+    scrub = scrub or strip_self_refs
     order = list(range(len(ok_results)))
     random.Random(seed).shuffle(order)
     answers: dict[str, str] = {}
@@ -360,7 +383,7 @@ def anonymize(ok_results: list[AgentResult], seed: int) -> tuple[dict[str, str],
     for letter_idx, res_idx in enumerate(order):
         letter = _LETTERS[letter_idx]
         res = ok_results[res_idx]
-        cleaned, _ = strip_self_refs(res.answer)
+        cleaned, _ = scrub(res.answer)
         answers[letter] = cleaned
         mapping[letter] = {"name": res.name, "cli": res.cli, "model": res.model}
     return answers, mapping

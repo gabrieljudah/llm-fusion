@@ -9,7 +9,7 @@
 # Subset YAML only (maps + lists of inline {flow} mappings).
 #
 # v1.5 roster (2026-09-05): one frontier model per vendor —
-#   Claude Fable 5.1 (claude-fable-5-1) · Codex GPT-6 Astra (gpt-6-astra) · Grok 4.6
+#   Claude Fable 5.1 (claude-opus-5-5) · Codex GPT-6 Astra (gpt-6-astra) · Grok 4.6
 
 defaults:
   round1_timeout_sec: 300
@@ -23,7 +23,7 @@ defaults:
 judge:
   backend: handoff
   cli: claude
-  model: claude-fable-5-1
+  model: claude-opus-5-5
 
 # execute mode: the autonomous executor is codex-only (the only CLI with a real
 # OS seatbelt). Auditor is a different vendor on purpose (Grok reads the
@@ -40,12 +40,12 @@ auditor:
 # is editable; the only hard rule is >=3 distinct models. Providers: claude,
 # codex, grok (3 vendors, one frontier model each).
 advise_agents:
-  - { name: claude-architect,       cli: claude, model: claude-fable-5-1, role: roles/architect.md }
+  - { name: claude-architect,       cli: claude, model: claude-opus-5-5, role: roles/architect.md }
   - { name: codex-pragmatist,       cli: codex,  model: gpt-6-astra,      role: roles/pragmatist.md }
   - { name: grok-skeptic,           cli: grok,   model: grok-4.6,         role: roles/skeptic.md }
-  - { name: claude-firstprinciples, cli: claude, model: claude-fable-5-1, role: roles/first-principles.md }
+  - { name: claude-firstprinciples, cli: claude, model: claude-opus-5-5, role: roles/first-principles.md }
   - { name: codex-operator,         cli: codex,  model: gpt-6-astra,      role: roles/operator.md }
-  - { name: claude-useradvocate,    cli: claude, model: claude-fable-5-1, role: roles/user-advocate.md }
+  - { name: claude-useradvocate,    cli: claude, model: claude-opus-5-5, role: roles/user-advocate.md }
   - { name: grok-realist,           cli: grok,   model: grok-4.6,         role: roles/realist.md }
 
 # ---- EXECUTE: the build-off (SAME role, one per distinct model) --------------
@@ -54,6 +54,6 @@ advise_agents:
 # (same role + same model = redundant). grok PLANS here like the others — it
 # never executes; the autonomous executor stays codex-only (see executor:).
 execute_agents:
-  - { name: fable-builder,  cli: claude, model: claude-fable-5-1, role: roles/builder.md }
+  - { name: fable-builder,  cli: claude, model: claude-opus-5-5, role: roles/builder.md }
   - { name: codex-builder,  cli: codex,  model: gpt-6-astra,      role: roles/builder.md }
   - { name: grok-builder,   cli: grok,   model: grok-4.6,         role: roles/builder.md }

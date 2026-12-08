@@ -1,0 +1,7 @@
+{
+  "fusion-advisors": {
+    "PreInvocation": [
+      { "type": "command", "command": "sh ./advisors-hook.sh", "timeout": 330 }
+    ]
+  }
+}
