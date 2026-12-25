@@ -44,7 +44,11 @@ def fake_bin(codex="ok", agy="ok", claude="ok") -> Path:
                 "printf 'NOTE FROM CODEX: check the outline order.' > \"$out\"\n")
     bodies = {
         "codex": {"ok": codex_ok,
-                  "fail": "echo \"ERROR: The 'x' model is not supported\" >&2\nexit 1\n"},
+                  "old": f"echo run >> '{d}/codex.runs'\n"
+                         "for a in \"$@\"; do [ \"$a\" = '--disable' ] && "
+                         "{ echo 'Error: Unknown feature flag: apps' >&2; exit 1; }; done\n" + codex_ok,
+                  "fail": f"echo run >> '{d}/codex.runs'\n"
+                          "echo \"ERROR: The 'x' model is not supported\" >&2\nexit 1\n"},
         "agy": {"ok": "printf '{\"status\":\"SUCCESS\",\"response\":\"NOTE FROM AGY: add a pilot week.\"}'\n",
                 "fail": "printf '{\"status\":\"ERROR\",\"response\":\"\",\"error\":\"invalid model selection\"}'\n"
                         "echo 'error: invalid model selection' >&2\nexit 1\n"},
@@ -229,6 +233,9 @@ class TestConsultArgv(unittest.TestCase):
             self.assertIn(flag, codex)
         self.assertEqual(codex[codex.index("-s") + 1], "read-only")
         self.assertEqual(codex[codex.index("-m") + 1], ASTRA)
+        # no skill or app listings for a seat that only writes a note
+        self.assertIn("skills.include_instructions=false", codex)
+        self.assertEqual([codex[i + 1] for i, a in enumerate(codex) if a == "--disable"], ["apps", "plugins"])
 
         agy = args_of(d, "agy")
         self.assertEqual(agy[0], "--print")
@@ -252,6 +259,38 @@ class TestConsultArgv(unittest.TestCase):
         self.assertEqual(claude[claude.index("--tools") + 1], "")
         self.assertIn("--no-session-persistence", claude)
         self.assertNotIn("--append-system-prompt", claude)   # no role text in consult
+
+    def _codex_call(self, d, **kw):
+        spec = AgentSpec(name="a", cli="codex", model=ASTRA, role="-")
+        wd = Path(tempfile.mkdtemp())
+        if kw.get("execute"):
+            kw["sandbox"] = wd / "sandbox"
+            kw["sandbox"].mkdir()
+        return run(get_adapter(spec, str(d)).invoke("hi", model=ASTRA, workdir=wd, timeout=5, **kw))
+
+    def test_codex_executor_keeps_skills_and_apps(self):
+        d = fake_bin()
+        self.assertEqual(self._codex_call(d, execute=True).status, Status.OK)
+        codex = args_of(d, "codex")
+        self.assertEqual(codex[codex.index("-s") + 1], "workspace-write")
+        self.assertNotIn("--disable", codex)
+        self.assertNotIn("skills.include_instructions=false", codex)
+
+    def test_older_codex_that_rejects_the_lean_flags_still_answers(self):
+        d = fake_bin(codex="old")
+        res = self._codex_call(d)
+        self.assertEqual(res.status, Status.OK)
+        self.assertIn("NOTE FROM CODEX", res.answer)
+        self.assertEqual((d / "codex.runs").read_text().split(), ["run", "run"])
+        codex = args_of(d, "codex")
+        self.assertNotIn("--disable", codex)
+        self.assertIn("--ignore-user-config", codex)
+        self.assertEqual(codex[codex.index("-s") + 1], "read-only")
+
+    def test_other_codex_failures_are_not_run_twice(self):
+        d = fake_bin(codex="fail")
+        self.assertEqual(self._codex_call(d).status, Status.ERROR)
+        self.assertEqual((d / "codex.runs").read_text().split(), ["run"])
 
     def test_codex_effort_can_be_set_per_seat(self):
         d = fake_bin()

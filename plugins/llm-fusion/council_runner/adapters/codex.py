@@ -12,6 +12,7 @@ Executor writable roots are PINNED (codex workspace-write otherwise also writes
 off. Role for round-1 is prepended to the prompt (exec has no --system-prompt)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .base import Adapter
@@ -19,6 +20,19 @@ from ..core import AgentResult, Status
 
 
 REASONING_EFFORT = "xhigh"
+
+# Read-only seats only read a packet and write a note: they use neither skills
+# nor apps, so the listings of both stay out of the prompt. Never for execute.
+LEAN_FLAGS = [
+    "-c", "skills.include_instructions=false",
+    "--disable", "apps",
+    "--disable", "plugins",
+]
+# How a Codex that does not know one of those names refuses to start (no model
+# call has happened yet).
+_UNKNOWN_FLAG_RE = re.compile(
+    r"^Error: (Unknown feature flag|unknown configuration field)", re.IGNORECASE | re.MULTILINE,
+)
 
 
 class CodexAdapter(Adapter):
@@ -65,14 +79,20 @@ class CodexAdapter(Adapter):
             cwd = sbx
         else:
             out_file = workdir / "codex_last.txt"
-            argv = self._base_argv(out_file) + [
+            base = self._base_argv(out_file)
+            seat = [
                 "-s", "read-only",
                 "-m", model,
                 full_prompt,
             ]
+            argv = base + LEAN_FLAGS + seat
             cwd = workdir
 
         rc, out, err, dur, timed = await self._run(argv, cwd=cwd, timeout=timeout)
+        if not execute and rc not in (0, None) and _UNKNOWN_FLAG_RE.search(err):
+            # other Codex version: same call once more without the lean flags
+            rc, out, err, dur2, timed = await self._run(base + seat, cwd=cwd, timeout=timeout)
+            dur += dur2
         status, detail = self._classify(rc, out, err, timed)
 
         answer = ""

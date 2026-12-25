@@ -8,7 +8,7 @@
     {
       "name": "llm-fusion",
       "source": "./",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "description": "LLM Fusion: Fusion advisors (one worker, advisor models you pick), /fusion-council and /fusion-build."
     }
   ]
