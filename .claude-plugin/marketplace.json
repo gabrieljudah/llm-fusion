@@ -6,7 +6,7 @@
     {
       "name": "llm-fusion",
       "source": "./plugins/llm-fusion",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "description": "Fusion Advisors: choose two to four independent advisors for your main agent. Includes /fusion-advisors, /fusion-council and /fusion-build.",
       "author": { "name": "Gabriel Judah" },
       "keywords": ["llm", "fusion", "council", "multi-model", "claude", "codex", "grok", "xai"]

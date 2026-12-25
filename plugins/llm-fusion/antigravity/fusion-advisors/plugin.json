@@ -1,5 +1,5 @@
 {
   "name": "fusion-advisors",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "LLM Fusion advisors inside Antigravity: this session's model is the one worker, other models read its progress and send notes (Mixture of Agents style)."
 }

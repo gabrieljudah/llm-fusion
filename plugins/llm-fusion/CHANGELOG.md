@@ -2,6 +2,11 @@
 
 All notable changes to LLM Fusion.
 
+## [1.7.2] — 2026-12-25
+
+### Changed
+- **Codex advisor and council seats no longer carry the skill, plugin and app listings.** These seats only read a packet and write a note, so the call now adds `-c skills.include_instructions=false --disable apps --disable plugins`. A Codex version that does not know one of those names refuses to start; the seat then runs once more without them. The sandboxed executor is unchanged.
+
 ## [1.7.1] — 2026-12-08
 
 ### Added
